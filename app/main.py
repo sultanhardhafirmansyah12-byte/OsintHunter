@@ -1,4 +1,6 @@
+import base64
 import json
+import os
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -51,7 +53,37 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="OsintHunter", version=__version__, lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"], www_redirect=False)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*.onrender.com", "127.0.0.1", "localhost"], www_redirect=False)
+
+
+
+@app.middleware("http")
+async def deployment_basic_auth(request: Request, call_next):
+    """Require HTTP Basic Auth on Render; local desktop use remains unchanged."""
+    if os.environ.get("RENDER", "").lower() == "true":
+        expected_user = os.environ.get("OSINTHUNTER_USERNAME", "")
+        expected_password = os.environ.get("OSINTHUNTER_PASSWORD", "")
+        if not expected_user or not expected_password:
+            return JSONResponse({"detail": "Deployment credentials are not configured"}, status_code=503)
+        header = request.headers.get("authorization", "")
+        if not header.startswith("Basic "):
+            return Response(
+                status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="OsintHunter", charset="UTF-8"'},
+            )
+        try:
+            decoded = base64.b64decode(header[6:], validate=True).decode("utf-8")
+            supplied_user, supplied_password = decoded.split(":", 1)
+        except (ValueError, UnicodeDecodeError):
+            supplied_user, supplied_password = "", ""
+        valid_user = secrets.compare_digest(supplied_user, expected_user)
+        valid_password = secrets.compare_digest(supplied_password, expected_password)
+        if not (valid_user and valid_password):
+            return Response(
+                status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="OsintHunter", charset="UTF-8"'},
+            )
+    return await call_next(request)
 
 
 class CaseIn(BaseModel):
