@@ -9,6 +9,8 @@ services:
     envVars:
       - key: OSINT_DATA_DIR
         value: /tmp/osinthunter-data
+      - key: OSINTHUNTER_REQUIRE_AUTH
+        value: "true"
       - key: OSINTHUNTER_USERNAME
         sync: false
       - key: OSINTHUNTER_PASSWORD
