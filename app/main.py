@@ -60,7 +60,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*.onrender.com", "127.
 @app.middleware("http")
 async def deployment_basic_auth(request: Request, call_next):
     """Require HTTP Basic Auth on Render; local desktop use remains unchanged."""
-    if os.environ.get("RENDER", "").lower() == "true":
+    if os.environ.get("OSINTHUNTER_REQUIRE_AUTH", "").lower() == "true":
         expected_user = os.environ.get("OSINTHUNTER_USERNAME", "")
         expected_password = os.environ.get("OSINTHUNTER_PASSWORD", "")
         if not expected_user or not expected_password:
