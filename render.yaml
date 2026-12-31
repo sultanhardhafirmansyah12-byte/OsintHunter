@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: osinthunter-web
+    runtime: python
+    plan: free
+    branch: deploy/render-preview
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: OSINT_DATA_DIR
+        value: /tmp/osinthunter-data
+      - key: OSINTHUNTER_USERNAME
+        sync: false
+      - key: OSINTHUNTER_PASSWORD
+        sync: false
